@@ -233,8 +233,9 @@ def _process_downloaded(
             abs_seg = Segment(round(seg.start + offset, 2), round(seg.end + offset, 2), seg.score)
             basename = _safe(f"{source.key}_{int(abs_seg.start)}")
             meta = generator.generate(creator.style, creator.name, source, transcript=transcript or None)
-            # LLM-Hook bevorzugen (vollständiger Satz); sonst Kurz-Hook aus dem Titel.
-            top_title = _short_hook(meta.hook) if meta.hook else _short_hook(source.title)
+            # VOD-Titel beschreiben den Stream und können für den Ausschnitt falsch sein.
+            title = meta.hook or (source.title if source.is_pre_clipped else "")
+            top_title = _short_hook(title)
             final = editor.make_clip(
                 local, seg, creator.clip, credit, str(RENDER_DIR),
                 basename, language=creator.style.get("language", "de"),

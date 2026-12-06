@@ -7,7 +7,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from src import db
 from src.highlight.audio_energy import pick_segments
 from src.metadata import generator
-from src.models import Clip, ClipMeta, Segment, SourceItem, TWITCH_CLIP
+from src.models import Clip, ClipMeta, Segment, SourceItem, TWITCH_CLIP, TWITCH_VOD
 from src.review import quality_gate
 
 
@@ -71,6 +71,14 @@ def test_short_hook_filters_spam():
     assert _short_hook("WWWWWWWWWWWWWW") == ""
     assert _short_hook("Road to Unreal in Neuer Season!") == ""
     assert _short_hook("WWWWW Deutschland gewinnt WWWWW") == "Deutschland gewinnt"
+
+
+def test_fallback_does_not_describe_the_clip_using_the_vod_title(monkeypatch):
+    monkeypatch.setattr(generator, "active_llm_provider", lambda: None)
+    source = SourceItem("mertabireacts", TWITCH_VOD, "abc", "GTA 6 [67%] CHAPTER 4", "http://x")
+    meta = generator.generate({}, "MertAbiReacts", source)
+    assert meta.caption == "MertAbiReacts im Stream"
+    assert not meta.hook
 
 
 def test_next_free_window():

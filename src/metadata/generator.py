@@ -27,6 +27,8 @@ Video-Titel (Quelle): {title}
 Erstelle Metadaten für EINEN TikTok-Clip von {name}. Auf Deutsch, in der DRITTEN Person über {name}
 mit Namen (niemals "ich"/"mein"). Kein Clickbait, kein fremdes Branding.
 
+Stütze Hook und Caption auf den Ausschnitt. Der Streamtitel ist nur Hintergrund.
+Erfinde keinen Spielnamen, Sprecher oder Ausgang, der im Transkript nicht belegt ist.
 Stil der caption: SEHR KURZ und locker – 1 knapper Satz (ca. 3-8 Wörter), natürlich, fast beiläufig.
 KEIN Cringe, KEINE übertriebenen Hype-Wörter (nicht "krass/Wahnsinn/legendär/episch/crazy"),
 höchstens 1 Emoji, oft auch gar keins. Beispiele: "Trymacs bei Deutschland gegen Paraguay" /
@@ -97,7 +99,7 @@ def _fallback(creator_style: dict, name: str, source: SourceItem) -> ClipMeta:
     niche = creator_style.get("niche", []) or ["clips"]
     base = [f"#{name.lower().replace(' ', '')}", "#fyp", "#viral", "#deutschland"]
     base += [f"#{n}" for n in niche]
-    clean = _clean_source_title(source.title)
+    clean = _clean_source_title(source.title) if source.is_pre_clipped else ""
     caption = f"{name} – {clean}" if clean else f"{name} im Stream"
     seen, tags = set(), []
     for t in base:
