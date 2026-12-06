@@ -331,7 +331,7 @@ def choose_layout(
     near_side_edge = cx <= edge_x or cx >= 1 - edge_x
     near_edge = (
         near_side_edge
-        or cy <= float(cfg.get("layout_edge_y", EDGE_Y))
+        or cy <= edge_y
         or cy >= 1 - edge_y
     )
     webcam_max = float(cfg.get("webcam_max_width_ratio", WEBCAM_MAX_WIDTH))
@@ -340,6 +340,9 @@ def choose_layout(
 
     if near_side_edge and width_ratio <= webcam_max:
         gameplay = gameplay_pip_plan(src_w, src_h, face, cfg)
+        game, tile = gameplay.game_crop, gameplay.face_crop
+        if game.x < tile.x + tile.w and tile.x < game.x + game.w:
+            return AdaptiveLayout(LAYOUT_FULL, "webcam region overlaps the gameplay crop", face=face)
         return AdaptiveLayout(
             LAYOUT_GAMEPLAY,
             f"small side facecam; use once as compact PIP ({width_ratio:.1%} of frame width)",

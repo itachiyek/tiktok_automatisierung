@@ -95,6 +95,7 @@ class ZernioClient:
         allow_comment: bool = True,
         allow_duet: bool = True,
         allow_stitch: bool = True,
+        is_draft: bool = False,
     ) -> dict:
         body = {
             "content": content,
@@ -109,7 +110,9 @@ class ZernioClient:
                 "express_consent_given": True,
             },
         }
-        if schedule_iso:
+        if is_draft:
+            body.update(isDraft=True, publishNow=False)
+        elif schedule_iso:
             body["scheduledFor"] = schedule_iso
             body["publishNow"] = False
         else:
@@ -124,11 +127,21 @@ class ZernioClient:
         r.raise_for_status()
         return r.json()
 
-    def list_posts(self) -> list[dict]:
-        r = self._requests().get(f"{BASE}/posts", headers=self._headers(), timeout=30)
-        r.raise_for_status()
-        d = r.json()
-        return d.get("posts") or d.get("data") or (d if isinstance(d, list) else [])
+    def list_posts(self, *, account_id: Optional[str] = None, status: Optional[str] = None) -> list[dict]:
+        params = {k: v for k, v in {"accountId": account_id, "status": status}.items() if v}
+        posts = []
+        page = 1
+        while True:
+            r = self._requests().get(f"{BASE}/posts", params={**params, "page": page},
+                                     headers=self._headers(), timeout=30)
+            r.raise_for_status()
+            data = r.json()
+            if isinstance(data, list):
+                return posts + data
+            posts.extend(data.get("posts") or data.get("data") or [])
+            if page >= (data.get("pagination") or {}).get("pages", 1):
+                return posts
+            page += 1
 
     # --- Convenience ------------------------------------------------------
     def post_video(
@@ -138,6 +151,7 @@ class ZernioClient:
         account_id: str,
         schedule_iso: Optional[str] = None,
         privacy: str = "PUBLIC_TO_EVERYONE",
+        is_draft: bool = False,
     ) -> dict:
         filename = os.path.basename(video_path)
         upload_url, public_url = self.presign(filename)
@@ -148,6 +162,7 @@ class ZernioClient:
             account_id=account_id,
             schedule_iso=schedule_iso,
             privacy=privacy,
+            is_draft=is_draft,
         )
 
 

@@ -147,7 +147,7 @@ defaults:
     show_creator_credit: false # kein eingebrannter Credit-Text im Video
     max_clips_per_source: 1    # nur der EINE beste Moment je Video (max. Vielfalt)
     min_viral_score: 7.5       # Viralitäts-Gate (0-10): nur Top-Segmente posten (3 Videos/Tag)
-    window_if_longer_than_sec: 14400 # nur >4h (Twitch-VODs) fenstern; YouTube voll laden (zuverlässiger)
+    window_if_longer_than_sec: 900 # Streams über 15 Minuten nur ausschnittsweise laden
     vod_window_sec: 360        # Länge des Scan-Fensters (6 min – schneller in der Cloud)
     vod_window_start_sec: 1800 # Start des Scan-Fensters (30 min, Intro überspringen)
   posting:

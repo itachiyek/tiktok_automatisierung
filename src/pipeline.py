@@ -63,15 +63,12 @@ def _short_hook(title: str, max_words: int = 5, max_chars: int = 34) -> str:
         w for w in re.split(r"\s+", head)
         if w and not w.startswith(("!", "#", "@")) and not generator._is_spam_word(w)
     ]
-    words = words[:max_words]
+    if len(words) > max_words:
+        return ""
     while words and words[-1].lower().strip(".,!?:;-") in _STOP:
         words.pop()
     hook = " ".join(words).strip(" -–—|:.,")
-    if len(hook) > max_chars:
-        hook = hook[:max_chars].rsplit(" ", 1)[0]
-        while hook and hook.rsplit(" ", 1)[-1].lower() in _STOP:
-            hook = hook.rsplit(" ", 1)[0] if " " in hook else ""
-    return hook
+    return hook if len(hook) <= max_chars else ""
 
 
 def _rfc3339_days_ago(days: int) -> str:
@@ -237,7 +234,7 @@ def _process_downloaded(
             basename = _safe(f"{source.key}_{int(abs_seg.start)}")
             meta = generator.generate(creator.style, creator.name, source, transcript=transcript or None)
             # LLM-Hook bevorzugen (vollständiger Satz); sonst Kurz-Hook aus dem Titel.
-            top_title = meta.hook or _short_hook(source.title)
+            top_title = _short_hook(meta.hook) if meta.hook else _short_hook(source.title)
             final = editor.make_clip(
                 local, seg, creator.clip, credit, str(RENDER_DIR),
                 basename, language=creator.style.get("language", "de"),
@@ -250,8 +247,11 @@ def _process_downloaded(
             ok, reason = quality_gate.check(conn, clip, creator.clip)
             if not ok:
                 _log(f"Clip verworfen ({reason}): {basename}")
+                Path(final).unlink(missing_ok=True)
                 continue
             clip.status = quality_gate.decide_status(creator.clip)
+            if creator.clip.get("cloud_review_unscored"):
+                clip.status = "approved" if vscore is not None else "pending_review"
             db.save_clip(conn, clip)
             created.append(clip)
             # Fürs manuelle Posten: Caption + Hashtags als .txt neben den Clip legen.

@@ -69,6 +69,7 @@ def test_short_hook_filters_spam():
     from src.pipeline import _short_hook
 
     assert _short_hook("WWWWWWWWWWWWWW") == ""
+    assert _short_hook("Road to Unreal in Neuer Season!") == ""
     assert _short_hook("WWWWW Deutschland gewinnt WWWWW") == "Deutschland gewinnt"
 
 

@@ -177,6 +177,11 @@ def test_gameplay_pip_filter_contains_face_only_once():
     assert f"crop={layout.game_crop.w}:{layout.game_crop.h}" in graph
 
 
+def test_adaptive_keeps_one_face_when_crop_and_webcam_overlap():
+    decision = facecam.choose_layout(1440, 1080, Box(340, 140, 180, 230))
+    assert decision.mode == facecam.LAYOUT_FULL
+
+
 def test_small_top_center_face_does_not_force_gameplay_pip():
     decision = facecam.choose_layout(*HD, Box(910, 10, 100, 130))
     assert decision.mode == facecam.LAYOUT_FULL

@@ -95,10 +95,11 @@ def rank(
 
     from openai import OpenAI  # lazy
 
-    client = OpenAI(api_key=key)
+    client = OpenAI(api_key=key, timeout=30, max_retries=0)
     results: List[Ranked] = []
     for seg in segments:
         transcript, score, reason = "", None, ""
+        unavailable = False
         try:
             with tempfile.TemporaryDirectory() as tmp:
                 audio = str(Path(tmp) / "seg.mp3")
@@ -109,13 +110,17 @@ def rank(
             else:
                 score, reason = _score(client, transcript, name, niche, seg.duration)
         except Exception as exc:  # noqa - fail-open, Segment bleibt mit score=None im Rennen
+            unavailable = getattr(exc, "status_code", None) in (401, 403, 429)
             print(f"[virality] Fehler bei {seg.start:.0f}-{seg.end:.0f}s: {exc}", flush=True)
         results.append((seg, transcript, score))
+        if score is None and unavailable:
+            results.extend((candidate, "", None) for candidate in segments[len(results):])
+            break
         shown = f"{score:.1f}" if score is not None else "n/a"
         print(f"[virality] {seg.start:.0f}-{seg.end:.0f}s -> Score {shown} {('– ' + reason) if reason else ''}",
               flush=True)
 
     # score=None (API-Fehler) zählt als bestanden, sonst harte Schwelle.
     passed = [r for r in results if r[2] is None or r[2] >= min_score]
-    passed.sort(key=lambda r: r[2] if r[2] is not None else min_score, reverse=True)
+    passed.sort(key=lambda r: (r[2] is not None, r[2] if r[2] is not None else r[0].score), reverse=True)
     return passed[:max_keep]

@@ -133,7 +133,7 @@ def burn(
         png_p = Path(title_png)
         base = f"[0:v]{','.join(filters)}[base];" if filters else ""
         label = "[base]" if filters else "[0:v]"
-        fc = f"{base}{label}[1:v]overlay=(W-w)/2:{title_y}"
+        fc = f"{base}{label}[1:v]overlay=(W-w)/2:{title_y}:enable='lt(t,4)'"
         cmd = [
             "ffmpeg", "-y", "-i", src, "-i", str(png_p), "-filter_complex", fc,
             "-map", "0:a?",
@@ -179,7 +179,7 @@ def make_clip(
             try:  # Fallback ohne Pillow: ASS-Box (eckig, sonst gleicher Look)
                 dur = ffprobe_duration(inter) or (seg.end - seg.start)
                 ass_path = subtitles.write_title_ass(
-                    top_title, str(work / f"{basename}.ass"), dur, margin_v=title_y
+                    top_title, str(work / f"{basename}.ass"), min(dur, 4), margin_v=title_y
                 )
             except Exception:
                 ass_path = None  # Titel optional – Clip trotzdem erzeugen

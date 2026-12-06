@@ -1,7 +1,6 @@
 name: cloud-post
 
-# Stündlich: einen frischen Twitch-Clip erzeugen und SOFORT über Zernio posten.
-# Läuft komplett in der Cloud -> PC aus, nichts zu tun.
+# Twitch-Clips in der Cloud produzieren und über Zernio einplanen oder als Entwurf speichern.
 on:
   workflow_dispatch:
     inputs:
@@ -10,9 +9,8 @@ on:
         type: boolean
         default: false
   schedule:
-    # Alle 2 Std. 08–22 Uhr Europe/Berlin (Sommerzeit = UTC+2). Der Lauf FÜLLT nur
-    # die Warteschlange auf; gepostet wird zu festen 3 Slots/Tag (POST_HOURS in cloud_run.py).
-    - cron: "0 6-20/2 * * *"
+    # Zwei Produktionsläufe pro Tag. Veröffentlichungszeiten stehen in cloud_run.py.
+    - cron: "0 8,14 * * *"
 
 permissions:
   contents: write   # State (Dedup-DB/Ledger) zurueck ins Repo
@@ -52,13 +50,13 @@ jobs:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
         run: |
           if [ "${{ inputs.test }}" = "true" ]; then
-            python scripts/cloud_run.py --no-schedule --target 6 --max-new 3
+            python scripts/cloud_run.py --now --no-post --time-budget 12
           else
-            python scripts/cloud_run.py --target 6 --max-new 3
+            python scripts/cloud_run.py --target 3 --max-new 1
           fi
 
       - name: State zurueck ins Repo
-        if: always()
+        if: ${{ always() && inputs.test != true }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
